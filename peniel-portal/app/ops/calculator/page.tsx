@@ -3,7 +3,7 @@ import CalculatorView, { type CalcBrand, type CalcMaterial } from "@/components/
 import OpsHeader from "@/components/ops/OpsHeader";
 import ShipmentPlan, { type PlanInk } from "@/components/ops/ShipmentPlan";
 import { addisDateISO } from "@/lib/format";
-import { inkPerSheet, inkPerSheetFromRates } from "@/lib/order-plan";
+import { inkPerSheet, inkPerSheetFromRates, orderRequestInks } from "@/lib/order-plan";
 import { coatShareFrom } from "@/lib/stock-capacity";
 import { InternalOnly } from "@/components/ui/Visibility";
 import { requireStaff } from "@/lib/auth";
@@ -67,9 +67,10 @@ export default async function CalculatorPage() {
     fromHistory.size > 0
       ? `Grams a sheet from what printing used over the last 90 days (${historySheets.toLocaleString("en-US")} sheets), for the same mix of brands.`
       : "No ink recorded on printing yet: grams a sheet of an average brand, from the grams per sheet set under Inventory → Ink per sheet.";
-  const planInks: PlanInk[] = rows
-    .filter((m) => m.ink_name && perSheet.has(m.id))
-    .map((m) => ({ id: m.id, name: m.ink_name!, partNo: m.part_no, onHandKg: Number(m.on_hand), gPerSheet: perSheet.get(m.id)! }));
+  // The inks on the order request first, in its order; then the other inks printing uses.
+  const { listed, rest } = orderRequestInks(rows, perSheet);
+  const planInks: PlanInk[] = listed.map((i) => ({ id: i.id ?? `order-${i.code}`, name: i.label, partNo: i.code, onHandKg: i.onHandKg, gPerSheet: i.gPerSheet }));
+  const otherInks: PlanInk[] = rest.map((m) => ({ id: m.id, name: m.ink_name!, partNo: m.part_no, onHandKg: Number(m.on_hand), gPerSheet: perSheet.get(m.id)! }));
   const share = coatShareFrom((coated ?? []).map((r) => ({ coat: r.brands?.base_coat ?? null, crowns: Number(r.base_sheets ?? Number(r.sheets_printed) + Number(r.sheets_spoiled)) })));
   const coatTotal = share ? share.white + share.transparent : 0;
   const whiteSharePct = share && coatTotal > 0 ? Math.round((share.white / coatTotal) * 100) : 50;
@@ -86,6 +87,7 @@ export default async function CalculatorPage() {
           plant={{ stillage_sheets: plant.stillage_sheets, press_per_hour: plant.press_per_hour, shift_hours: plant.shift_hours }}
           materials={materials}
           inks={planInks}
+          otherInks={otherInks}
           inkSource={inkSource}
           whiteSharePct={whiteSharePct}
           whiteShareFrom={share && coatTotal > 0 ? "Starts at the last 60 days of printing" : "No printing in the last 60 days: starts at half"}

@@ -88,3 +88,69 @@ test("ink a sheet takes: from printing, else an average brand", () => {
     ["b", 0.2],
   ]);
 });
+
+test("the order request's inks, in its order, matched by part number or name", async () => {
+  const { orderRequestInks, ORDER_REQUEST_INKS } = await import("../../lib/order-plan.ts");
+  const ink = (id: string, ink_name: string, part_no: string | null, on_hand = 0) => ({ id, ink_name, part_no, on_hand });
+  const materials = [
+    ink("silver", "Silver Paste UV-47", "UV-47", 5),
+    ink("h1408", "High Temperature Yellow UV-H1408", "UV-H1408", 70),
+    ink("purple", "Purple UV-H7001", "UV-H7001", 50),
+    ink("black-old", "Black 5001", null, 0),
+    ink("black", "Four-colour Black UV-H5001", "UV-H5001", 44),
+    ink("green", "Green UV-60", "UV-60", 8),
+    ink("orange", "Orange UV-H28", "UV-H28", 44),
+    ink("red-old", "Bright Red UV-6614", "UV-6614", 0),
+    ink("red", "Bright Red UV-H9208", "UV-H9208", 100),
+    ink("white", "White UV-4105", "UV-4105", 45),
+    ink("opaque", "Opaque White UV-H4003", "UV-H4003", 587),
+    ink("yellow", "Transparent Yellow UV-H1022", "UV-H1022", 120),
+    { id: "varnish", ink_name: null, part_no: "UV-540W", on_hand: 6 },
+  ];
+  const perSheet = new Map([
+    ["opaque", 2.738],
+    ["white", 0.652],
+    ["yellow", 0.3233],
+    ["red", 0.1278],
+    ["black", 0.1121],
+    ["green", 0.392],
+    ["h1408", 0.35],
+  ]);
+  const { listed, rest } = orderRequestInks(materials, perSheet);
+  assert.deepEqual(
+    listed.map((i) => i.code),
+    ORDER_REQUEST_INKS.map((o) => o.code),
+  );
+  assert.deepEqual(
+    listed.map((i) => i.id),
+    ["opaque", "white", "yellow", "red", "black", "green", null, "orange", "purple"],
+  );
+  assert.equal(listed[0].onHandKg, 587);
+  assert.equal(listed[0].gPerSheet, 2.738);
+  // Blue isn't in Inventory here; orange and purple have no grams a sheet yet.
+  assert.equal(listed[6].onHandKg, 0);
+  assert.equal(listed[7].gPerSheet, null);
+  assert.equal(listed[8].gPerSheet, null);
+  // Other inks with grams a sheet come after; the 6614 red and silver have none.
+  assert.deepEqual(
+    rest.map((m) => m.id),
+    ["h1408"],
+  );
+});
+
+test("an ink with no part number matches by colour and number", async () => {
+  const { orderRequestInks } = await import("../../lib/order-plan.ts");
+  const { listed } = orderRequestInks(
+    [
+      { id: "b", ink_name: "Blue 3401", part_no: null, on_hand: 10 },
+      { id: "g", ink_name: "Green UV60", part_no: null, on_hand: 3 },
+      { id: "r", ink_name: "Red 2401", part_no: null, on_hand: 9 },
+    ],
+    new Map([["b", 0.0044]]),
+  );
+  assert.equal(listed.find((i) => i.label === "Four-Colour Blue")?.id, "b");
+  // "UV60" still reads as green 60.
+  assert.equal(listed.find((i) => i.label === "Green")?.id, "g");
+  // Red 2401 is another red: Bright Red H9208 stays unmatched rather than wrong.
+  assert.equal(listed.find((i) => i.label === "Bright Red")?.id, null);
+});

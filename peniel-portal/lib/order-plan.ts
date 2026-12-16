@@ -121,3 +121,68 @@ export function inkPerSheetFromRates(rates: { brand_id: string; material_id: str
   }
   return out;
 }
+
+/**
+ * The inks on the UV ink order request to Pengkuo (IOR-2026-001, 16 Dec
+ * 2026), in its order. The Next shipment lists these first, always, in this
+ * order, so the plan reads line for line against the order request.
+ * `num` is the number in the item code; `colour` a word the ink's name has.
+ */
+export const ORDER_REQUEST_INKS = [
+  { code: "UV-H4003", label: "Opaque White", num: "4003", colour: "white" },
+  { code: "UV-4105", label: "White", num: "4105", colour: "white" },
+  { code: "UV-H1022", label: "Transparent Yellow", num: "1022", colour: "yellow" },
+  { code: "UV-H9208", label: "Bright Red", num: "9208", colour: "red" },
+  { code: "UV-H5001", label: "Four-Colour Black", num: "5001", colour: "black" },
+  { code: "UV-60", label: "Green", num: "60", colour: "green" },
+  { code: "UV-H3401", label: "Four-Colour Blue", num: "3401", colour: "blue" },
+  { code: "UV-28 (H-28)", label: "Orange", num: "28", colour: "orange" },
+  { code: "UV-H7001", label: "Purple", num: "7001", colour: "purple" },
+] as const;
+
+export type InkMaterial = { id: string; ink_name: string | null; part_no: string | null; on_hand: number | string };
+
+/** The words and numbers of a name or part number: "Four-colour Black UV-H5001" → four, colour, black, uv, h, 5001. */
+const tokens = (s: string | null): string[] => (s ?? "").toLowerCase().match(/[a-z]+|\d+/g) ?? [];
+
+export type OrderInk = {
+  /** The ink's material, or null when it isn't in Inventory. */
+  id: string | null;
+  code: string;
+  label: string;
+  onHandKg: number;
+  /** Grams a sheet, or null when there is none yet (no printing recorded and no brand rate). */
+  gPerSheet: number | null;
+};
+
+/**
+ * The order request's inks, in its order, each matched to its material in
+ * Inventory: by the number in the part number (UV-H5001 → 5001), else by the
+ * name's colour and number ("Black 5001"). Then `rest`: the other inks that
+ * have grams a sheet, which printing also uses but the order request leaves out.
+ */
+export function orderRequestInks(materials: InkMaterial[], perSheet: Map<string, number>): { listed: OrderInk[]; rest: InkMaterial[] } {
+  const inks = materials.filter((m) => m.ink_name);
+  const used = new Set<string>();
+  const listed = ORDER_REQUEST_INKS.map((o) => {
+    const byPart = inks.filter((m) => !used.has(m.id) && tokens(m.part_no).includes(o.num));
+    const byName = inks.filter((m) => !used.has(m.id) && !m.part_no && tokens(m.ink_name).includes(o.num) && tokens(m.ink_name).includes(o.colour));
+    // The part-number match first; among several, the one with grams a sheet, then the most in stock.
+    const pick = [...byPart, ...byName].sort(
+      (a, b) =>
+        Number(tokens(b.part_no).includes(o.num)) - Number(tokens(a.part_no).includes(o.num)) ||
+        Number(perSheet.has(b.id)) - Number(perSheet.has(a.id)) ||
+        Number(b.on_hand) - Number(a.on_hand),
+    )[0];
+    if (pick) used.add(pick.id);
+    return {
+      id: pick?.id ?? null,
+      code: o.code,
+      label: o.label,
+      onHandKg: Number(pick?.on_hand ?? 0) || 0,
+      gPerSheet: pick && perSheet.has(pick.id) ? perSheet.get(pick.id)! : null,
+    };
+  });
+  const rest = inks.filter((m) => !used.has(m.id) && perSheet.has(m.id));
+  return { listed, rest };
+}
