@@ -7,7 +7,8 @@ import { formatGrams } from "@/lib/ink-usage";
 import { orderPlan, type PlanMaterial, type PlanRow } from "@/lib/order-plan";
 import { pickDashboardMaterials } from "@/lib/stock-capacity";
 
-export type PlanInk = { id: string; name: string; partNo: string | null; onHandKg: number; gPerSheet: number };
+/** An ink on the plan; gPerSheet is null when it has no grams a sheet yet. */
+export type PlanInk = { id: string; name: string; partNo: string | null; onHandKg: number; gPerSheet: number | null };
 
 const input = "input !min-h-[52px] text-[18px] font-bold";
 
@@ -20,14 +21,17 @@ export default function ShipmentPlan({
   plant,
   materials,
   inks,
+  otherInks = [],
   inkSource,
   whiteSharePct,
   whiteShareFrom,
 }: {
   plant: Plant;
   materials: PlanMaterial[];
-  /** Inks with grams per sheet (from printing history, else an average brand). */
+  /** The inks on the order request, in its order, with grams per sheet (from printing history, else an average brand) where there are some. */
   inks: PlanInk[];
+  /** The other inks with grams per sheet, which the order request leaves out. */
+  otherInks?: PlanInk[];
   /** Where the inks' grams per sheet come from, in words. */
   inkSource: string;
   /** The share of sheets with the white base coat to start from (%). */
@@ -52,20 +56,25 @@ export default function ShipmentPlan({
   const other = rows.filter((r) => !mainIds.includes(r.id));
   const noRate = picked.filter((m) => !rows.some((r) => r.id === m.id)).map((m) => m.name);
   const sheets = crowns / CROWNS_PER_SHEET;
-  const inkRows = inks
-    .map((i) => {
-      const needKg = (sheets * i.gPerSheet) / 1000;
-      const withWaste = needKg * (1 + waste / 100);
-      return { ...i, needKg, toOrderKg: Math.max(0, countStock ? withWaste - Math.max(0, i.onHandKg) : withWaste) };
-    })
-    .sort((a, b) => b.needKg - a.needKg);
+  const inkRow = (i: PlanInk) => {
+    if (i.gPerSheet == null) return { ...i, needKg: null, toOrderKg: null };
+    const needKg = (sheets * i.gPerSheet) / 1000;
+    const withWaste = needKg * (1 + waste / 100);
+    return { ...i, needKg, toOrderKg: Math.max(0, countStock ? withWaste - Math.max(0, i.onHandKg) : withWaste) };
+  };
+  // The order request's inks keep its order; the others go by how much they take.
+  const inkRows = inks.map(inkRow);
+  const otherInkRows = otherInks.map(inkRow).sort((a, b) => (b.needKg ?? 0) - (a.needKg ?? 0));
+  type InkRow = ReturnType<typeof inkRow>;
 
   const line = (r: PlanRow) =>
     `${r.name}: ${formatAmount(r.toOrder, r.unit)}${r.packs ? ` (${r.packs.count.toLocaleString("en-US")} ${r.packs.label})` : ""}`;
   const text = [
     `Next shipment for ${fmt(crowns / 1_000_000, 1)} million crowns${waste ? ` with ${waste}% wastage` : ""}${countStock ? ", less stock on hand" : ""}:`,
     ...[...main, ...other].filter((r) => r.toOrder > 0).map(line),
-    ...inkRows.filter((i) => i.toOrderKg > 0).map((i) => `${i.name}${i.partNo ? ` (${i.partNo})` : ""}: ${formatGrams(i.toOrderKg * 1000)}`),
+    ...[...inkRows, ...otherInkRows]
+      .filter((i) => (i.toOrderKg ?? 0) > 0)
+      .map((i) => `${i.name}${i.partNo ? ` (${i.partNo})` : ""}: ${formatGrams((i.toOrderKg ?? 0) * 1000)}`),
   ].join("\n");
   const copy = async () => {
     try {
@@ -110,6 +119,37 @@ export default function ShipmentPlan({
     </div>
   );
 
+  const INK_COLS = "grid grid-cols-[minmax(0,1.6fr)_90px_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)] items-center gap-3";
+  const inkTable = (list: InkRow[]) => (
+    <div className="overflow-x-auto">
+      <div className="min-w-[620px]">
+        <div className={`${INK_COLS} th-row border-b border-divider py-2`}>
+          <span>Ink</span>
+          <span className="text-right">g a sheet</span>
+          <span className="text-right">Needed</span>
+          <span className="text-right">In stock</span>
+          <span className="text-right">{countStock ? "To order" : "Order"}{waste ? ` (+${waste}%)` : ""}</span>
+        </div>
+        {list.map((i) => (
+          <div key={i.id} className={`${INK_COLS} border-b border-divider py-2 text-[13px]`}>
+            <span className="min-w-0">
+              <b className="block break-words">{i.name}</b>
+              {i.partNo && <span className="block font-mono text-[11px] opacity-60">{i.partNo}</span>}
+            </span>
+            <span className="text-right tabular-nums opacity-75">{i.gPerSheet == null ? "-" : fmt(i.gPerSheet, 2)}</span>
+            <span className="text-right tabular-nums">{i.needKg == null ? "-" : formatGrams(i.needKg * 1000)}</span>
+            <span className="text-right tabular-nums opacity-75">{formatGrams(Math.max(0, i.onHandKg) * 1000)}</span>
+            {i.toOrderKg == null ? (
+              <span className="text-right text-[12px] opacity-60">no grams a sheet yet</span>
+            ) : (
+              <b className={`text-right tabular-nums ${i.toOrderKg > 0 ? "" : "opacity-50"}`}>{i.toOrderKg > 0 ? formatGrams(i.toOrderKg * 1000) : "enough in stock"}</b>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+
   return (
     <>
       <SectionHead title="Next shipment" aside="crowns to make → what to order" />
@@ -143,34 +183,20 @@ export default function ShipmentPlan({
       {main.length === 0 ? <p className="m-0 text-[13px] opacity-60">No usage rates on the main materials yet (Inventory → a material&apos;s Settings).</p> : table(main)}
       {noRate.length > 0 && <p className="m-0 text-[12px] opacity-70">Not counted (no usage rate in Inventory): {noRate.join(", ")}.</p>}
 
-      <h3 className="m-0 mt-2 text-[18px]">Inks</h3>
+      <h3 className="m-0 mt-2 text-[18px]">Inks, as on the order request</h3>
       <p className="m-0 text-[12px] opacity-70">{inkSource}</p>
-      {inkRows.length === 0 ? (
-        <p className="m-0 text-[13px] opacity-60">No ink use yet to go on: record ink on printed stillages, or set grams per sheet under Inventory → Ink per sheet.</p>
-      ) : (
-        <div className="overflow-x-auto">
-          <div className="min-w-[620px]">
-            <div className="th-row grid grid-cols-[minmax(0,1.6fr)_90px_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)] gap-3 border-b border-divider py-2">
-              <span>Ink</span>
-              <span className="text-right">g a sheet</span>
-              <span className="text-right">Needed</span>
-              <span className="text-right">In stock</span>
-              <span className="text-right">{countStock ? "To order" : "Order"}{waste ? ` (+${waste}%)` : ""}</span>
-            </div>
-            {inkRows.map((i) => (
-              <div key={i.id} className="grid grid-cols-[minmax(0,1.6fr)_90px_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)] items-center gap-3 border-b border-divider py-2 text-[13px]">
-                <span className="min-w-0">
-                  <b className="block break-words">{i.name}</b>
-                  {i.partNo && <span className="block font-mono text-[11px] opacity-60">{i.partNo}</span>}
-                </span>
-                <span className="text-right tabular-nums opacity-75">{fmt(i.gPerSheet, 2)}</span>
-                <span className="text-right tabular-nums">{formatGrams(i.needKg * 1000)}</span>
-                <span className="text-right tabular-nums opacity-75">{formatGrams(Math.max(0, i.onHandKg) * 1000)}</span>
-                <b className={`text-right tabular-nums ${i.toOrderKg > 0 ? "" : "opacity-50"}`}>{i.toOrderKg > 0 ? formatGrams(i.toOrderKg * 1000) : "enough in stock"}</b>
-              </div>
-            ))}
-          </div>
-        </div>
+      {inkTable(inkRows)}
+      {inkRows.some((i) => i.gPerSheet == null) && (
+        <p className="m-0 text-[12px] opacity-70">
+          No grams a sheet yet for {inkRows.filter((i) => i.gPerSheet == null).map((i) => i.name).join(", ")}: record the ink on printed stillages, or set it under Inventory → Ink per sheet.
+        </p>
+      )}
+      {otherInkRows.length > 0 && (
+        <>
+          <h3 className="m-0 mt-2 text-[18px]">Other inks printing uses</h3>
+          <p className="m-0 text-[12px] opacity-70">Not on the order request.</p>
+          {inkTable(otherInkRows)}
+        </>
       )}
 
       {other.length > 0 && (
