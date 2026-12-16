@@ -184,5 +184,28 @@ export function orderRequestInks(materials: InkMaterial[], perSheet: Map<string,
     };
   });
   const rest = inks.filter((m) => !used.has(m.id) && perSheet.has(m.id));
-  return { listed, rest };
+  return { listed: applyWhiteBlend(listed), rest };
+}
+
+/**
+ * The white printed on the press is one blend: 3 cans of Opaque White
+ * UV-H4003 to 1 can of White UV-4105 (same can size, so 3 to 1 by weight).
+ */
+export const WHITE_BLEND = { opaque: { code: "UV-H4003", parts: 3 }, white: { code: "UV-4105", parts: 1 } } as const;
+export const WHITE_BLEND_NOTE = "Opaque White and White are mixed 3 cans to 1 for printing, so the white is split 75% Opaque White, 25% White.";
+
+/**
+ * The white a sheet takes, whichever of the two it was recorded under, split
+ * into the blend: 3/4 Opaque White, 1/4 White. Left as it is when neither has
+ * grams a sheet.
+ */
+export function applyWhiteBlend(listed: OrderInk[]): OrderInk[] {
+  const opaque = listed.find((i) => i.code === WHITE_BLEND.opaque.code);
+  const white = listed.find((i) => i.code === WHITE_BLEND.white.code);
+  if (!opaque || !white || (opaque.gPerSheet == null && white.gPerSheet == null)) return listed;
+  const total = (opaque.gPerSheet ?? 0) + (white.gPerSheet ?? 0);
+  const parts = WHITE_BLEND.opaque.parts + WHITE_BLEND.white.parts;
+  return listed.map((i) =>
+    i === opaque ? { ...i, gPerSheet: (total * WHITE_BLEND.opaque.parts) / parts } : i === white ? { ...i, gPerSheet: (total * WHITE_BLEND.white.parts) / parts } : i,
+  );
 }

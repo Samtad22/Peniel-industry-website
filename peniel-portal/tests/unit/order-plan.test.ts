@@ -126,7 +126,9 @@ test("the order request's inks, in its order, matched by part number or name", a
     ["opaque", "white", "yellow", "red", "black", "green", null, "orange", "purple"],
   );
   assert.equal(listed[0].onHandKg, 587);
-  assert.equal(listed[0].gPerSheet, 2.738);
+  // The white is one blend, 3 Opaque White to 1 White: 2.738 + 0.652 = 3.39 g, split 75/25.
+  assert.ok(Math.abs((listed[0].gPerSheet ?? 0) - 3.39 * 0.75) < 1e-9);
+  assert.ok(Math.abs((listed[1].gPerSheet ?? 0) - 3.39 * 0.25) < 1e-9);
   // Blue isn't in Inventory here; orange and purple have no grams a sheet yet.
   assert.equal(listed[6].onHandKg, 0);
   assert.equal(listed[7].gPerSheet, null);
@@ -153,4 +155,26 @@ test("an ink with no part number matches by colour and number", async () => {
   assert.equal(listed.find((i) => i.label === "Green")?.id, "g");
   // Red 2401 is another red: Bright Red H9208 stays unmatched rather than wrong.
   assert.equal(listed.find((i) => i.label === "Bright Red")?.id, null);
+});
+
+test("the white blend: all white recorded as Opaque White still splits 3 to 1", async () => {
+  const { applyWhiteBlend } = await import("../../lib/order-plan.ts");
+  const out = applyWhiteBlend([
+    { id: "o", code: "UV-H4003", label: "Opaque White", onHandKg: 0, gPerSheet: 4 },
+    { id: "w", code: "UV-4105", label: "White", onHandKg: 0, gPerSheet: null },
+    { id: "b", code: "UV-H5001", label: "Four-Colour Black", onHandKg: 0, gPerSheet: 0.5 },
+  ]);
+  assert.deepEqual(
+    out.map((i) => i.gPerSheet),
+    [3, 1, 0.5],
+  );
+  // Neither white has a rate: nothing changes.
+  const none = applyWhiteBlend([
+    { id: "o", code: "UV-H4003", label: "Opaque White", onHandKg: 0, gPerSheet: null },
+    { id: "w", code: "UV-4105", label: "White", onHandKg: 0, gPerSheet: null },
+  ]);
+  assert.deepEqual(
+    none.map((i) => i.gPerSheet),
+    [null, null],
+  );
 });

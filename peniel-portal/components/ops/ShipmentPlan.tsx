@@ -4,7 +4,7 @@ import { useState } from "react";
 import { SectionHead } from "@/components/ops/OpsKit";
 import { CROWNS_PER_BOX, CROWNS_PER_SHEET, fmt, formatAmount, num, type Plant } from "@/lib/calculator";
 import { formatGrams } from "@/lib/ink-usage";
-import { orderPlan, type PlanMaterial, type PlanRow } from "@/lib/order-plan";
+import { orderPlan, WHITE_BLEND_NOTE, type PlanMaterial, type PlanRow } from "@/lib/order-plan";
 import { pickDashboardMaterials } from "@/lib/stock-capacity";
 
 /** An ink on the plan; gPerSheet is null when it has no grams a sheet yet. */
@@ -184,7 +184,9 @@ export default function ShipmentPlan({
       {noRate.length > 0 && <p className="m-0 text-[12px] opacity-70">Not counted (no usage rate in Inventory): {noRate.join(", ")}.</p>}
 
       <h3 className="m-0 mt-2 text-[18px]">Inks, as on the order request</h3>
-      <p className="m-0 text-[12px] opacity-70">{inkSource}</p>
+      <p className="m-0 text-[12px] opacity-70">
+        {inkSource} {WHITE_BLEND_NOTE}
+      </p>
       {inkTable(inkRows)}
       {inkRows.some((i) => i.gPerSheet == null) && (
         <p className="m-0 text-[12px] opacity-70">
