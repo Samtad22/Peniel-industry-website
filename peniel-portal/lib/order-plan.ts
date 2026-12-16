@@ -143,7 +143,7 @@ export const ORDER_REQUEST_INKS = [
 export type InkMaterial = { id: string; ink_name: string | null; part_no: string | null; on_hand: number | string };
 
 /** The words and numbers of a name or part number: "Four-colour Black UV-H5001" → four, colour, black, uv, h, 5001. */
-const tokens = (s: string | null) => (s ?? "").toLowerCase().match(/[a-z]+|\d+/g) ?? [];
+const tokens = (s: string | null): string[] => (s ?? "").toLowerCase().match(/[a-z]+|\d+/g) ?? [];
 
 export type OrderInk = {
   /** The ink's material, or null when it isn't in Inventory. */
