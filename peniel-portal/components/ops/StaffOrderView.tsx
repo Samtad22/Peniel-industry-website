@@ -103,7 +103,7 @@ export default function StaffOrderView({
     <>
       <OpsTopBar current={o.order_no}>
         <StatusBadge status={o.status} />
-        <Link href={`/ops/orders/${o.id}/preview`} target="_blank" className="btn btn-secondary text-text">
+        <Link href={`/ops/orders/${o.id}/preview`} target="_blank" className="customer-only btn btn-secondary text-text">
           Preview as customer ↗
         </Link>
       </OpsTopBar>

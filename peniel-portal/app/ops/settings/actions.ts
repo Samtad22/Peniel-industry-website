@@ -17,7 +17,7 @@ function refresh() {
   revalidatePath("/", "layout");
 }
 
-async function save(key: "emails_off" | "report_recipients" | "coa" | "plant", value: unknown): Promise<SettingsState> {
+async function save(key: "emails_off" | "report_recipients" | "coa" | "plant" | "customer_portal", value: unknown): Promise<SettingsState> {
   const supabase = await createClient();
   const { error } = await supabase.from("portal_settings").upsert({ key, value }, { onConflict: "key" });
   if (error) return { error: /row-level|permission/i.test(error.message) ? "Only admin changes settings." : "Couldn't save. Please try again." };
@@ -80,6 +80,19 @@ export async function saveEmails(_prev: SettingsState, fd: FormData): Promise<Se
   const b = await save("report_recipients", recipients);
   if (b) return b;
   return { ok: off.length ? `Saved. ${off.length} group${off.length === 1 ? "" : "s"} of emails turned off.` : "Saved. All emails are on." };
+}
+
+/**
+ * The customer side of the portal on or off (admin). Off: the portal is for
+ * Peniel's staff only; customer accounts can't sign in or read anything (the
+ * database refuses them too: app.my_company_id) and get no emails.
+ */
+export async function saveCustomerPortal(_prev: SettingsState, fd: FormData): Promise<SettingsState> {
+  await requireStaff(["admin"]);
+  const on = s(fd, "customer_portal") === "on";
+  const r = await save("customer_portal", { on });
+  if (r) return r;
+  return { ok: on ? "The customer side is on: customer users can sign in again." : "The customer side is off: the portal is for Peniel staff only." };
 }
 
 /** A test email to yourself, to check email works. */

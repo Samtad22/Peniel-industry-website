@@ -43,3 +43,11 @@ test("planned crowns a day: presses x speed x hours x output x working days", as
   assert.equal(plannedPerDay(DEFAULT_SETTINGS.plant, 0), 0);
   assert.equal(Math.round(plannedPerDay({ ...DEFAULT_SETTINGS.plant, output_pct: 100, working_days_per_week: 7 }, 2)), 2 * 270_000 * 16);
 });
+
+test("the customer side is off unless switched on", async () => {
+  const { mergeSettings, DEFAULT_SETTINGS } = await import("../../lib/settings.ts");
+  assert.equal(DEFAULT_SETTINGS.customer_portal, false);
+  assert.equal(mergeSettings([]).customer_portal, false);
+  assert.equal(mergeSettings([{ key: "customer_portal", value: { on: true } }]).customer_portal, true);
+  assert.equal(mergeSettings([{ key: "customer_portal", value: { on: "yes" } }]).customer_portal, false);
+});

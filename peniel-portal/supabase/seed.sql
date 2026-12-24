@@ -151,3 +151,8 @@ insert into public.documents (company_id, brand_id, order_id, type, title, file_
   ('22222222-2222-4222-8222-222222222222', null, 'c2000000-0000-4000-8000-000000000001',
    'certificate_of_analysis', 'Certificate of analysis B-26-0428', 'coa-B-26-0428.pdf',
    '22222222-2222-4222-8222-222222222222/documents/coa-B-26-0428.pdf', 'customer');
+
+-- The customer side is on in the sample data (local and tests): the live
+-- portal starts with it off (migration 20261224000001).
+insert into public.portal_settings (key, value) values ('customer_portal', '{"on": true}'::jsonb)
+on conflict (key) do update set value = excluded.value;

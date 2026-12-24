@@ -148,3 +148,10 @@
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0.001ms !important; animation-duration: 0.001ms !important; }
 }
+
+/* The customer side of the portal switched off (Ops → Settings): staff screens
+   hide what only matters to customers ("Customer sees", Preview as customer,
+   customer invites, the written-for-the-customer warning). */
+[data-customer-portal="off"] .customer-only {
+  display: none !important;
+}

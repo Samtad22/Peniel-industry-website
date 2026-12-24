@@ -23,7 +23,7 @@ export type Preset = { id: string; text: string };
 export function CustomerWarning() {
   // v2: an ink bar with a red "!" block (design 2d).
   return (
-    <div className="grid grid-cols-[40px_1fr] bg-text text-bg">
+    <div className="customer-only grid grid-cols-[40px_1fr] bg-text text-bg">
       <span className="grid place-items-center bg-accent text-[20px] font-extrabold" aria-hidden="true">
         !
       </span>

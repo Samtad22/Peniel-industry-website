@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { homeFor, type Profile } from "@/lib/auth";
 import { safeNext } from "@/lib/safe-next";
+import { getSettings } from "@/lib/settings-server";
 
 export type AuthState = { error?: string; ok?: string } | null;
 
@@ -34,6 +35,12 @@ export async function signIn(_prev: AuthState, formData: FormData): Promise<Auth
   if (!profile?.active) {
     await supabase.auth.signOut();
     return { error: "This account is not active. Please contact Peniel Industry." };
+  }
+
+  // The portal is for Peniel's staff only while the customer side is off.
+  if (profile.role === "customer_user" && !(await getSettings()).customer_portal) {
+    await supabase.auth.signOut();
+    return { error: "This portal is for Peniel Industry staff only. For your orders, please contact Peniel Industry directly." };
   }
 
   const fallback = homeFor(profile);

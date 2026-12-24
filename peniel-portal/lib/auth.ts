@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
+import { getSettings } from "@/lib/settings-server";
 import { createClient } from "@/lib/supabase/server";
 import { isStaffRole, type Role, type StaffRole } from "@/lib/roles";
 
@@ -29,7 +30,10 @@ export const getProfile = cache(async (): Promise<Profile | null> => {
     .eq("user_id", auth.user.id)
     .maybeSingle<Profile>();
 
-  return data?.active ? data : null;
+  if (!data?.active) return null;
+  // The customer side switched off (Ops → Settings): a customer account is signed out.
+  if (!isStaffRole(data.role) && !(await getSettings()).customer_portal) return null;
+  return data;
 });
 
 /** Where a user lands after signing in. */

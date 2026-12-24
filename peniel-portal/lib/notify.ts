@@ -3,6 +3,7 @@ import { after } from "next/server";
 import { saveAndSendCertificate } from "@/lib/coa-issued";
 import { sendEmails, type EmailContent } from "@/lib/email";
 import { formatDate } from "@/lib/format";
+import { getSettings } from "@/lib/settings-server";
 import { ORDER_STATUS_LABELS, type OrderStatus } from "@/lib/order-status";
 import { deliveryLine, trackingUrl, type PhysicalDelivery } from "@/lib/proofs";
 import type { StaffRole } from "@/lib/roles";
@@ -19,6 +20,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 type Admin = ReturnType<typeof createAdminClient>;
 
 async function customerEmails(db: Admin, companyId: string): Promise<string[]> {
+  // The customer side switched off (Ops → Settings): customers get no emails.
+  if (!(await getSettings()).customer_portal) return [];
   const { data } = await db
     .from("profiles")
     .select("email")

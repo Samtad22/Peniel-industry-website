@@ -35,9 +35,11 @@ export default function InviteDialog({
 
   return (
     <>
-      <Button type="button" onClick={() => setOpen(true)}>
-        {triggerLabel}
-      </Button>
+      <span className={mode === "customer" ? "customer-only" : undefined}>
+        <Button type="button" onClick={() => setOpen(true)}>
+          {triggerLabel}
+        </Button>
+      </span>
       {open && (
         <div className="dialog-backdrop" onClick={(e) => e.target === e.currentTarget && setOpen(false)}>
           <form ref={formRef} action={action} className="dialog" role="dialog" aria-modal="true" aria-labelledby="invite-title">

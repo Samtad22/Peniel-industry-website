@@ -81,7 +81,7 @@ export default async function OrderProductionPage({ params }: { params: Promise<
         sub={`${o.companies?.name ?? "-"} · ${o.brands?.name ?? "-"} · ${formatQty(quantity)} crowns`}
         actions={
           <div className="flex flex-wrap gap-2">
-            <Link href={`/ops/orders/${o.id}/preview`} target="_blank" className="btn btn-secondary text-text">
+            <Link href={`/ops/orders/${o.id}/preview`} target="_blank" className="customer-only btn btn-secondary text-text">
               Preview as customer ↗
             </Link>
             <Link href={`/ops/orders/${o.id}`} className="btn btn-secondary text-text">

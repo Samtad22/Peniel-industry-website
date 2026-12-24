@@ -6,6 +6,7 @@ import {
   movePreset,
   removePreset,
   saveCoa,
+  saveCustomerPortal,
   saveEmails,
   savePlant,
   sendTestEmail,
@@ -27,6 +28,35 @@ function SaveRow({ state, pending, label = "Save" }: { state: SettingsState; pen
         {pending ? "Saving…" : label}
       </Button>
     </div>
+  );
+}
+
+/** The customer side of the portal on or off (admin). */
+export function CustomerPortalForm({ on }: { on: boolean }) {
+  const [state, action, pending] = useActionState<SettingsState, FormData>(saveCustomerPortal, null);
+  const [value, setValue] = useState(on ? "on" : "off");
+  return (
+    <form action={action} className="flex flex-col gap-3">
+      <div className="seg !flex max-w-[460px]">
+        {(
+          [
+            ["off", "Off: Peniel staff only"],
+            ["on", "On: customers sign in too"],
+          ] as const
+        ).map(([v, label]) => (
+          <label key={v} className="seg-opt min-h-11 flex-1 justify-center px-3 text-center">
+            <input type="radio" name="customer_portal" value={v} checked={value === v} onChange={() => setValue(v)} />
+            {label}
+          </label>
+        ))}
+      </div>
+      <p className="m-0 max-w-[68ch] text-[13px] opacity-80">
+        {value === "off"
+          ? "The portal is for Peniel Industry PLC's own staff. Customer accounts can't sign in or see anything, and customers get no emails. Their companies, brands, orders and deliveries stay here for staff."
+          : "Customer users (breweries) can sign in to see their own orders, certificates, deliveries, artwork, documents and messages, and get the customer emails."}
+      </p>
+      <SaveRow state={state} pending={pending} />
+    </form>
   );
 }
 
