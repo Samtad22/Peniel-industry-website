@@ -140,7 +140,7 @@ export default function InboxView({
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <Link href={`/ops/orders/${o.id}/preview`} target="_blank" className="btn btn-secondary text-text">
+                  <Link href={`/ops/orders/${o.id}/preview`} target="_blank" className="customer-only btn btn-secondary text-text">
                     Preview as customer ↗
                   </Link>
                   <Link href={`/ops/orders/${o.id}`} className="btn btn-secondary text-text">

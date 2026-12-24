@@ -5,6 +5,8 @@ Peniel Industry PLC manufactures 26mm crown corks at Bole Lemi Industrial Park, 
 - **Customer portal**: breweries (e.g. Habesha Brewery S.C.) log in to place orders with a PO attached, track orders, see production and quality for their own orders, approve artwork, and download documents.
 - **Staff portal ("Peniel Ops")**: Peniel staff confirm orders, update statuses, enter production and QC data, manage stock, artwork, documents, customers, and messages.
 
+**Since 24 Dec 2026 the customer side is switched off**: the portal is for Peniel Industry PLC's own staff only (Ops → Settings → Customer portal; migration 20261224000001; see the spec). The customer pages, views and rules below stay in the code, closed, so it can be switched back on.
+
 Full specification, data model, and build phases: @docs/PORTAL_SPEC.md
 Design reference (screens exported from Claude Design): `design/customer/` and `design/staff/`. Match these screens for layout, colours, and typography.
 

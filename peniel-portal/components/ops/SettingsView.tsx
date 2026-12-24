@@ -10,7 +10,7 @@ import InviteDialog from "./InviteDialog";
 import OpsHeader from "./OpsHeader";
 import { SectionHead } from "./OpsKit";
 import { CustomerWarning } from "./OrderForms";
-import { CoaForm, EmailsForm, PlantForm, PresetList, TestEmailButton } from "./SettingsForms";
+import { CoaForm, CustomerPortalForm, EmailsForm, PlantForm, PresetList, TestEmailButton } from "./SettingsForms";
 import UsersTable, { type UserRow } from "./UsersTable";
 
 // Statuses that email the customer (docs/PORTAL_SPEC.md §4; lib/notify.ts).
@@ -84,6 +84,9 @@ export default function SettingsView({
             </Section>
           </div>
 
+          <Section id="customer-portal" title="Customer portal" aside={settings.customer_portal ? <CustomerSees>On</CustomerSees> : <InternalOnly>Off · staff only</InternalOnly>}>
+            <CustomerPortalForm on={settings.customer_portal} />
+          </Section>
           <Section id="plant" title="Plant defaults" aside={<InternalOnly />}>
             <PlantForm plant={settings.plant} />
           </Section>

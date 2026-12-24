@@ -175,7 +175,7 @@ export default async function QualityPage({ searchParams }: { searchParams: Prom
                 {focus.result === "on_hold" ? "Decide" : "Open"}
                 <span aria-hidden="true">→</span>
               </Link>
-              <Link href={`/ops/orders/${focus.order_id}/preview`} target="_blank" className="btn flex-1 justify-between border-2 border-bg !text-bg hover:bg-bg/10">
+              <Link href={`/ops/orders/${focus.order_id}/preview`} target="_blank" className="customer-only btn flex-1 justify-between border-2 border-bg !text-bg hover:bg-bg/10">
                 Customer view ↗
               </Link>
             </div>

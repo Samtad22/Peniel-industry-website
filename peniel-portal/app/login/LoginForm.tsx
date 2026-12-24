@@ -6,7 +6,7 @@ import PasswordInput from "@/components/ui/PasswordInput";
 import { Button, Field, FormMessage } from "@/components/ui/form";
 import { signIn, type AuthState } from "./actions";
 
-export default function LoginForm({ next, notice }: { next?: string; notice: AuthState }) {
+export default function LoginForm({ next, notice, staffOnly }: { next?: string; notice: AuthState; staffOnly?: boolean }) {
   const [state, action, pending] = useActionState<AuthState, FormData>(signIn, notice);
   return (
     <form action={action} className="flex flex-col gap-5">
@@ -30,7 +30,13 @@ export default function LoginForm({ next, notice }: { next?: string; notice: Aut
         {pending ? "Logging in…" : "Log in"}
       </Button>
       <div className="border-t border-divider pt-4 text-[13px] opacity-70">
-        New customer? <a href="https://penielindustry.org/contact">Request an account</a> with your first quote.
+        {staffOnly ? (
+          <>For Peniel Industry PLC staff. Accounts are added by an admin.</>
+        ) : (
+          <>
+            New customer? <a href="https://penielindustry.org/contact">Request an account</a> with your first quote.
+          </>
+        )}
       </div>
     </form>
   );

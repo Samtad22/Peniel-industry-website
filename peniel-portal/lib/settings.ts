@@ -48,6 +48,8 @@ export type EmailGroup =
   | "coa_pdf";
 
 export type Settings = {
+  /** The customer side of the portal (breweries signing in): off = staff only. */
+  customer_portal: boolean;
   emails_off: EmailGroup[];
   /** Staff user ids who get the end-of-day and monthly reports; empty = all admins. */
   report_recipients: string[];
@@ -56,6 +58,7 @@ export type Settings = {
 };
 
 export const DEFAULT_SETTINGS: Settings = {
+  customer_portal: false,
   emails_off: [],
   report_recipients: [],
   coa: {
@@ -120,7 +123,9 @@ export function mergeSettings(rows: { key: string; value: unknown }[]): Settings
   const coa = (get("coa") ?? {}) as Record<string, unknown>;
   const plant = (get("plant") ?? {}) as Record<string, unknown>;
   const d = DEFAULT_SETTINGS;
+  const portal = (get("customer_portal") ?? {}) as Record<string, unknown>;
   return {
+    customer_portal: portal.on === true,
     emails_off: Array.isArray(off) ? (off.filter((g) => groups.has(g as EmailGroup)) as EmailGroup[]) : [],
     report_recipients: Array.isArray(recips) ? recips.filter((x): x is string => typeof x === "string" && /^[0-9a-f-]{36}$/i.test(x)) : [],
     coa: {

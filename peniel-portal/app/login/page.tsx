@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import AuthCard from "@/components/AuthCard";
 import { getProfile, homeFor } from "@/lib/auth";
+import { getSettings } from "@/lib/settings-server";
 import LoginForm from "./LoginForm";
 import type { AuthState } from "./actions";
 
@@ -19,7 +20,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const { next, notice } = await searchParams;
   return (
     <AuthCard title="Log in">
-      <LoginForm next={next} notice={(notice && NOTICES[notice]) || null} />
+      <LoginForm next={next} notice={(notice && NOTICES[notice]) || null} staffOnly={!(await getSettings()).customer_portal} />
     </AuthCard>
   );
 }

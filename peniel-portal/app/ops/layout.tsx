@@ -14,9 +14,12 @@ export default async function OpsLayout({ children }: { children: React.ReactNod
   // person last opened each tab. The sidebar keeps them fresh as you move around.
   const [badges, settings] = await Promise.all([staffBadges(supabase, profile), getSettings()]);
 
+  // The customer side switched off (Ops → Settings): customer-only markers are hidden (app/globals.css).
   return (
-    <OpsShell name={profile.full_name} role={profile.role} badges={badges} badgesAsOf={countedAt()}>
-      <PlantSettingsProvider value={settings.plant}>{children}</PlantSettingsProvider>
-    </OpsShell>
+    <div data-customer-portal={settings.customer_portal ? "on" : "off"} className="contents">
+      <OpsShell name={profile.full_name} role={profile.role} badges={badges} badgesAsOf={countedAt()}>
+        <PlantSettingsProvider value={settings.plant}>{children}</PlantSettingsProvider>
+      </OpsShell>
+    </div>
   );
 }

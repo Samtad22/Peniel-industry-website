@@ -13,6 +13,8 @@
 
 A company has many brands; a customer user sees all brands of their company.
 
+**The customer side is switched off** (migration 20261224000001, 24 Dec 2026): the portal is for Peniel Industry PLC's own staff. `portal_settings` key `customer_portal` (`{"on": false}`; missing = off), read by `app.customer_portal_on()`. While off, `app.my_company_id()` returns nothing, so every customer view, customer function and customer storage rule gives a customer account nothing (even straight through the database API); the app signs customer accounts out (`getProfile`), turns their sign-in away ("for Peniel Industry staff only"), sends no customer emails (`customerEmails` in `lib/notify.ts`), and hides on staff screens what only matters to customers (`.customer-only` under `[data-customer-portal="off"]`: "Customer sees" badges, Preview as customer, customer invites, the written-for-the-customer warning). Customers, brands, orders and deliveries stay for staff. An admin switches it back on at Ops → Settings → Customer portal. The sample data (`seed.sql`) has it on, for local work and the tests.
+
 ## 2. Data model (Postgres / Supabase)
 
 Internal-only columns are marked **(internal)**. They must never appear in customer views.
